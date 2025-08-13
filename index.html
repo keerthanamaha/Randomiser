@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Number Draw · SSF</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121932;
+      --muted: #7f8aa3;
+      --text: #e7ecff;
+      --ring: #4e82ff;
+      --border: #263153;
+      --accent: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #0b1020, #090e1b);
+      color: var(--text);
+    }
+
+    /* Splash overlay (4.5 seconds) */
+    .splash {
+      position: fixed; inset: 0; z-index: 9999;
+      display: grid; place-items: center;
+      background: radial-gradient(80% 80% at 50% 40%, #0f1733 0%, #0b1020 60%, #090e1b 100%);
+      animation: splashFade 4.5s forwards ease-in;
+    }
+    .splash-inner { text-align: center; }
+    .splash img {
+      width: min(60vw, 340px);
+      height: auto;
+      filter: drop-shadow(0 12px 30px rgba(0,0,0,.45));
+      animation: logoZoom 4s ease-in forwards;
+    }
+    .splash h2 {
+      margin: 16px 0 0;
+      font-size: clamp(18px, 4vw, 28px);
+      letter-spacing: 0.5px;
+      color: #eaf1ff;
+      opacity: 0;
+      animation: textFade 3.6s ease forwards 0.4s;
+    }
+    @keyframes logoZoom {
+      0% { transform: scale(1); opacity: 0.96; }
+      80% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1.12); opacity: 0; }
+    }
+    @keyframes textFade {
+      0% { opacity: 0; transform: translateY(8px); }
+      60% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-6px); }
+    }
+    @keyframes splashFade { 0% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+
+    /* Top bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(10px);
+      background: linear-gradient(180deg, rgba(10,15,31,0.8), rgba(10,15,31,0.6));
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1200px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; gap: 12px; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand .logo { width: 50px; height: 50px; border-radius: 12px; object-fit: contain; }
+    .brand h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      appearance: none; border: 1px solid var(--border);
+      background: #172556; color: var(--text);
+      padding: 9px 12px; border-radius: 12px; cursor: pointer; transition: .15s;
+      font-weight: 600; letter-spacing: .2px;
+    }
+    .btn:hover { filter: brightness(1.05); }
+    .btn[disabled] { opacity: .6; cursor: not-allowed; }
+    .btn.ghost { background: transparent; }
+    .btn.accent { border-color: #2aa9ff88; box-shadow: 0 0 0 3px #2aa9ff22 inset; }
+
+    /* Layout */
+    .container { max-width: 1100px; margin: 16px auto 32px; padding: 0 16px; }
+    .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .card h2 { margin: 4px 0 12px; font-size: 20px; display:flex; gap:10px; align-items:center; justify-content: space-between; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .badge { font-size: 12px; padding: 2px 8px; border:1px solid rgba(255,255,255,.15); border-radius: 999px; color: var(--muted); }
+
+    .list { list-style: none; margin: 0; padding: 0; border-top: 1px dashed rgba(255,255,255,.08); }
+    .list li {
+      display:flex; justify-content: space-between; align-items: center;
+      padding: 10px 8px; border-bottom: 1px dashed rgba(255,255,255,.06);
+    }
+    .name { font-weight: 700; letter-spacing: .2px; }
+    .num {
+      font-weight: 800; padding: 2px 10px; border-radius: 999px;
+      border: 1px solid rgba(34,211,238,.45);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 16px; right: 16px; z-index: 60;
+      background: #0f1733; border: 1px solid #2f3d66; color: var(--text);
+      padding: 10px 14px; border-radius: 12px; opacity: 0; transform: translateY(-8px);
+      transition: opacity .25s ease, transform .25s ease;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      pointer-events: none; /* don't block clicks */
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div class="splash" id="splash">
+    <div class="splash-inner">
+      <img src="SSF_logo.png" alt="SSF Logo" />
+      <h2>SSF Internal Tournament 2025 – Number Draw</h2>
+    </div>
+  </div>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="SSF_logo.png" alt="SSF Logo" class="logo" />
+        <h1>Number Draw · SSF</h1>
+      </div>
+      <div class="actions">
+        <button class="btn accent" id="btnAssignBoth">Assign Both</button>
+        <button class="btn ghost" id="btnClearBoth">Clear</button>
+        <button class="btn ghost" id="btnExportAll">Export CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div class="container">
+    <div class="grid">
+      <!-- Males -->
+      <section class="card">
+        <h2>
+          Males <span class="badge" id="maleCount">12 players</span>
+        </h2>
+        <div class="actions" style="margin-bottom:10px">
+          <button class="btn" id="assignMale">Assign 1–12</button>
+          <button class="btn ghost" id="clearMale">Clear</button>
+          <button class="btn ghost" id="exportMale">Export CSV</button>
+        </div>
+        <div class="muted">Click “Assign 1–12” to randomly map unique numbers to all male players.</div>
+        <ul class="list" id="maleList"></ul>
+      </section>
+
+      <!-- Females -->
+      <section class="card">
+        <h2>
+          Females <span class="badge" id="femaleCount">13 players</span>
+        </h2>
+        <div class="actions" style="margin-bottom:10px">
+          <button class="btn" id="assignFemale">Assign (Boosters 1–3, Others 1–10)</button>
+          <button class="btn ghost" id="clearFemale">Clear</button>
+          <button class="btn ghost" id="exportFemale">Export CSV</button>
+        </div>
+        <div class="muted">Teju, Nandhini, and Anjana are treated as <strong>Female Power Boosters</strong> and will receive numbers 1–3 (random order). The remaining 10 women will receive numbers 1–10 (random order).</div>
+        <ul class="list" id="femaleList"></ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" aria-live="polite">Numbers assigned!</div>
+
+  <script>
+    // Hide splash after 4.5s
+    const splash = document.getElementById("splash");
+    setTimeout(() => { splash.style.display = "none"; }, 4500);
+
+    // Data
+    const malePlayers = [
+      "Aathi","Barani","Gap Ganesh","Mani","Ravi",
+      "Somesh","Praveen","Mohan","Raj","Karthi",
+      "Kannan","Ganesh"
+    ];
+    const femalePlayers = [
+      "Teju","Anjana","Nandhini",
+      "Phuong","Ramya","Anitha","Jayashree","Edith",
+      "Keerthana","Indhu","Lavanya","Priti","Sweta"
+    ];
+
+    // Female boosters config
+    const FEMALE_BOOSTERS = ["Teju","Nandhini","Anjana"]; // will get numbers 1–3
+
+    // State
+    let maleNumbers = [];
+    let femaleNumbers = [];
+
+    // Initial render
+    renderList("maleList", malePlayers, maleNumbers);
+    renderList("femaleList", femalePlayers, femaleNumbers);
+    document.getElementById("maleCount").textContent = malePlayers.length + " players";
+    document.getElementById("femaleCount").textContent = femalePlayers.length + " players";
+
+    // Buttons
+    document.getElementById("assignMale").onclick = () => {
+      maleNumbers = shuffle(range(1, malePlayers.length));
+      renderList("maleList", malePlayers, maleNumbers);
+      toast("Assigned numbers to Males");
+    };
+
+    document.getElementById("assignFemale").onclick = () => {
+      femaleNumbers = assignFemalesWithBoosters(femalePlayers, FEMALE_BOOSTERS);
+      renderList("femaleList", femalePlayers, femaleNumbers);
+      toast("Assigned numbers to Females (boosters 1–3, others 1–10)");
+    };
+
+    document.getElementById("clearMale").onclick = () => {
+      maleNumbers = [];
+      renderList("maleList", malePlayers, maleNumbers);
+    };
+    document.getElementById("clearFemale").onclick = () => {
+      femaleNumbers = [];
+      renderList("femaleList", femalePlayers, femaleNumbers);
+    };
+    document.getElementById("btnAssignBoth").onclick = () => {
+      maleNumbers = shuffle(range(1, malePlayers.length));
+      femaleNumbers = assignFemalesWithBoosters(femalePlayers, FEMALE_BOOSTERS);
+      renderList("maleList", malePlayers, maleNumbers);
+      renderList("femaleList", femalePlayers, femaleNumbers);
+      toast("Assigned numbers to both groups (with female boosters)");
+    };
+    document.getElementById("btnClearBoth").onclick = () => {
+      maleNumbers = []; femaleNumbers = [];
+      renderList("maleList", malePlayers, maleNumbers);
+      renderList("femaleList", femalePlayers, femaleNumbers);
+    };
+    document.getElementById("exportMale").onclick = () => exportCSV("males.csv", malePlayers, maleNumbers);
+    document.getElementById("exportFemale").onclick = () => exportCSV("females.csv", femalePlayers, femaleNumbers);
+    document.getElementById("btnExportAll").onclick = () => {
+      const rows = [["Group","Player","Number"]];
+      malePlayers.forEach((p,i)=> rows.push(["Male", p, maleNumbers[i] ?? ""]));
+      femalePlayers.forEach((p,i)=> rows.push(["Female", p, femaleNumbers[i] ?? ""]));
+      downloadCSV("number-draw-SSF.csv", rows);
+    };
+
+    // Assignment logic with boosters
+    function assignFemalesWithBoosters(players, boosters) {
+      const boosterSet = new Set(boosters);
+      const orderBoosters = shuffle([1,2,3]); // random 1..3
+      const others = players.filter(p => !boosterSet.has(p));
+      const orderOthers = shuffle(range(1, others.length)); // 1..10 for ten players
+
+      // Build a map for quick lookup
+      const idxBoosters = {};
+      boosters.forEach((b, i) => idxBoosters[b] = i);
+      const idxOthers = {};
+      others.forEach((o, i) => idxOthers[o] = i);
+
+      // Map back to original order
+      return players.map(p => {
+        if (boosterSet.has(p)) {
+          return orderBoosters[idxBoosters[p]]; // 1..3
+        } else {
+          return orderOthers[idxOthers[p]]; // 1..10
+        }
+      });
+    }
+
+    // Render list
+    function renderList(targetId, players, numbers) {
+      const ul = document.getElementById(targetId);
+      ul.innerHTML = players.map((p, i) => {
+        const num = numbers[i] !== undefined ? `<span class="num">${numbers[i]}</span>` : "";
+        return `<li><span class="name">${p}</span>${num}</li>`;
+      }).join("");
+    }
+
+    // Helpers
+    function range(start, count) {
+      return Array.from({ length: count }, (_, i) => start + i);
+    }
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // CSV
+    function exportCSV(filename, players, numbers) {
+      const rows = [["Player","Number"]];
+      players.forEach((p,i)=> rows.push([p, numbers[i] ?? ""]));
+      downloadCSV(filename, rows);
+    }
+    function downloadCSV(filename, rows) {
+      const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      requestAnimationFrame(()=>{ URL.revokeObjectURL(url); a.remove(); });
+    }
+
+    // Toast
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+  </script>
+</body>
+</html>
